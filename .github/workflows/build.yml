@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [base]
+        image: [base, rust]
         platform:
           - { arch: amd64, runner: ubuntu-24.04 }
           - { arch: arm64, runner: ubuntu-24.04-arm }
@@ -61,7 +61,7 @@ jobs:
     needs: build
     strategy:
       matrix:
-        image: [base]
+        image: [base, rust]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v8
