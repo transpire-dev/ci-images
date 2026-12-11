@@ -10,7 +10,7 @@ every push to `main`. Pin jobs to a `sha-` tag, or to its digest.
 | Image  | Contents |
 |--------|----------|
 | `base` | `buildpack-deps:bookworm-curl`, `libatomic1`, and `mise` (copied from `ghcr.io/jdx/mise`, pinned by digest) at `/usr/local/bin/mise` |
-| `rust` | `rust:1.95-slim-trixie`, `curl`, `ca-certificates`, the `rustfmt` and `clippy` components, and `mise` (copied from `ghcr.io/jdx/mise`, pinned by digest) at `/usr/local/bin/mise` |
+| `rust` | `rust:1.95-slim-trixie`, the `rustfmt` and `clippy` components, and `mise` (copied from `ghcr.io/jdx/mise`, pinned by digest) at `/usr/local/bin/mise` |
 
 To add an image, create its directory with a `Dockerfile` and add the
 directory's name to both `image:` lists in `.github/workflows/build.yml`.
