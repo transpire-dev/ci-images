@@ -11,7 +11,7 @@ every push to `main`. Pin jobs to a `sha-` tag, or to its digest.
 |--------|----------|
 | `base` | `buildpack-deps:bookworm-curl`, `libatomic1`, and `mise` (copied from `ghcr.io/jdx/mise`, pinned by digest) at `/usr/local/bin/mise` |
 | `rust` | `rust:1.95-slim-trixie`, the `rustfmt` and `clippy` components, and `mise` (copied from `ghcr.io/jdx/mise`, pinned by digest) at `/usr/local/bin/mise` |
-| `frappe-bench` | `buildpack-deps:bookworm` with Python 3.14, Node 24, yarn 1.22.22, `uv` and `bench`, the Redis server, the MariaDB and PostgreSQL clients, the libraries Frappe builds against, and the system libraries Playwright's Chromium needs. For Frappe bench jobs and local benches; runs as any user |
+| `frappe-bench` | `buildpack-deps:trixie` with Python 3.14, Node 24, yarn 1.22.22, `uv` and `bench`, the Redis server, the MariaDB and PostgreSQL clients, the libraries Frappe builds against, and the system libraries Playwright's Chromium needs. For Frappe bench jobs and local benches; runs as any user |
 
 To add an image, create its directory with a `Dockerfile` and add the
 directory's name to both `image:` lists in `.github/workflows/build.yml`.
