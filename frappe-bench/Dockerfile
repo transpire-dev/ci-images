@@ -1,0 +1,42 @@
+# The image for Frappe bench jobs, and for a local bench in a container. Jobs
+# run as an unprivileged user with HOME=/tmp and no apt-get, so everything a
+# bench needs is installed here, in places every user can read.
+FROM buildpack-deps:bookworm
+
+# Python, Node and uv come from their official images, pinned by digest.
+# Python's and Node's are themselves built on buildpack-deps:bookworm, so
+# their /usr/local trees run here unchanged.
+COPY --from=python:3.14.11-bookworm@sha256:e49d39abd1c4bea92dcd5ef3fc2d7af4428bddae392507ab0e9fcca47dbe50d4 \
+  /usr/local /usr/local
+COPY --from=node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f \
+  /usr/local /usr/local
+# The node image keeps yarn 1.22.22 in /opt, linked from /usr/local/bin.
+COPY --from=node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f \
+  /opt/yarn-v1.22.22 /opt/yarn-v1.22.22
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f \
+  /uv /uvx /usr/local/bin/
+# Lets the loader find libpython.
+RUN ldconfig
+
+# What Frappe develop's CI installs for a bench and its three databases.
+# git, flock and timeout are already in the base.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      libcups2-dev libharfbuzz-subset0 libmariadb-dev libpango-1.0-0 \
+      mariadb-client postgresql-client redis-server \
+ && rm -rf /var/lib/apt/lists/*
+
+# The system libraries and fonts Chromium needs. The version matches
+# @playwright/test in Frappe Books' frontend/yarn.lock; the browser itself is
+# downloaded by the job, to match whatever Playwright it installs.
+RUN npx --yes playwright@1.66.0 install-deps chromium \
+ && rm -rf /var/lib/apt/lists/* /root/.npm
+
+# bench goes in /opt, since uv's default is under root's home.
+RUN UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/usr/local/bin \
+    uv tool install --no-cache --python /usr/local/bin/python3.14 \
+      frappe-bench==5.32.0
+
+# A job's uid has no passwd entry, so bench's getpass.getuser() finds no user
+# name and fails before it starts. It reads this first.
+ENV USER=frappe
