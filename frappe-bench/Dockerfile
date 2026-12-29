@@ -1,17 +1,20 @@
 # The image for Frappe bench jobs, and for a local bench in a container. Jobs
 # run as an unprivileged user with HOME=/tmp and no apt-get, so everything a
 # bench needs is installed here, in places every user can read.
-FROM buildpack-deps:bookworm
+FROM node:24.24.0-trixie@sha256:d1ad65ef0c4244223de9fb5fb5752cf756231585484fd1de67e1d66e156ca4c5 AS node
+
+# trixie's SQLite is 3.46. Frappe Books' tests need 3.44 or newer (CONCAT_WS).
+FROM buildpack-deps:trixie
 
 # Python, Node and uv come from their official images, pinned by digest.
-# Python's and Node's are themselves built on buildpack-deps:bookworm, so
+# Python's and Node's are themselves built on buildpack-deps:trixie, so
 # their /usr/local trees run here unchanged.
-COPY --from=python:3.14.11-bookworm@sha256:e49d39abd1c4bea92dcd5ef3fc2d7af4428bddae392507ab0e9fcca47dbe50d4 \
+COPY --from=python:3.14.11-trixie@sha256:1a2244eb9c1f40330594e20bc12c862ec8c3aba4ad6f8d027305f24e5330f561 \
   /usr/local /usr/local
-COPY --from=node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f \
+COPY --from=node \
   /usr/local /usr/local
 # The node image keeps yarn 1.22.22 in /opt, linked from /usr/local/bin.
-COPY --from=node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f \
+COPY --from=node \
   /opt/yarn-v1.22.22 /opt/yarn-v1.22.22
 COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f \
   /uv /uvx /usr/local/bin/
@@ -40,3 +43,5 @@ RUN UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/usr/local/bin \
 # A job's uid has no passwd entry, so bench's getpass.getuser() finds no user
 # name and fails before it starts. It reads this first.
 ENV USER=frappe
+# Without it the locale is POSIX, and tools assume ASCII.
+ENV LANG=C.UTF-8
